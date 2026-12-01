@@ -27,6 +27,34 @@ class IsPlatformAdmin(permissions.BasePermission):
         return request.user.is_authenticated and (
             request.user.is_superuser or getattr(request.user, 'role', None) == 'admin'
         )
+        
+        
+class BookingRequestViewSet(viewsets.ModelViewSet):
+    queryset = BookingRequest.objects.all()
+    serializer_class = BookingRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(student=self.request.user)
+
+    def get_queryset(self):
+        user = self.request.user
+        if getattr(user, 'role', None) == 'student':
+            return BookingRequest.objects.filter(student=user)
+        return BookingRequest.objects.filter(property__landlord=user)
+
+    @action(detail=True, methods=['post'])
+    def accept(self, request, pk=None):
+        booking = self.get_object()
+        booking.status = 'accepted'
+        booking.save()
+
+        ChatRoom.objects.get_or_create(
+            property=booking.property,
+            student=booking.student,
+            landlord=booking.property.landlord,
+        )
+        return Response({'status': 'booking accepted, chat workspace established'}, status=status.HTTP_200_OK)
 
 class PaymentViewSet(viewsets.ModelViewSet):
     queryset = Payment.objects.all()
