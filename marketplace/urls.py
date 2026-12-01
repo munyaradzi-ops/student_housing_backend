@@ -9,6 +9,7 @@ from .views import (
     RegisterView, 
     CustomTokenObtainPairView ,
      PaymentViewSet,
+     BookingRequestViewSet,
      AdminManagementViewSet# Matching your custom view declaration exactly
 )
 
@@ -19,6 +20,7 @@ router.register(r'rooms', RoomViewSet, basename='room')
 router.register(r'chats', ChatRoomViewSet, basename='chat')
 router.register(r'payments', PaymentViewSet, basename='payment')
 router.register(r'admin-panel', AdminManagementViewSet, basename='admin-panel')
+router.register(r'bookings', BookingRequestViewSet, basename='bookingrequest')
 
 
 urlpatterns = [
