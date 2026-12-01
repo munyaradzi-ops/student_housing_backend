@@ -2,7 +2,9 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import get_user_model
-from .models import Property, Room, RoomImage, ChatRoom, Message
+# Top of marketplace/serializers.py
+from .models import Property, Room, RoomImage, ChatRoom, Message, BookingRequest, Payment
+
 
 User = get_user_model()
 
@@ -102,3 +104,20 @@ class ChatRoomSerializer(serializers.ModelSerializer):
         if msg:
             return MessageSerializer(msg).data
         return None
+
+class PaymentSerializer(serializers.ModelSerializer):
+    student_username = serializers.CharField(source='student.username', read_only=True)
+    property_title = serializers.CharField(source='booking.property.title', read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = [
+            'id', 'booking', 'property_title', 'student', 'student_username',
+            'amount', 'payment_method', 'transaction_reference', 'status', 'created_at'
+        ]
+        read_only_fields = ['student', 'status']
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'email', 'phone_number', 'role', 'is_active', 'date_joined']

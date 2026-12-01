@@ -7,7 +7,9 @@ from .views import (
     RoomViewSet, 
     ChatRoomViewSet,
     RegisterView, 
-    CustomTokenObtainPairView  # Matching your custom view declaration exactly
+    CustomTokenObtainPairView ,
+     PaymentViewSet,
+     AdminManagementViewSet# Matching your custom view declaration exactly
 )
 
 # Initialize the REST Framework App Router
@@ -15,6 +17,9 @@ router = DefaultRouter()
 router.register(r'properties', PropertyViewSet, basename='property')
 router.register(r'rooms', RoomViewSet, basename='room')
 router.register(r'chats', ChatRoomViewSet, basename='chat')
+router.register(r'payments', PaymentViewSet, basename='payment')
+router.register(r'admin-panel', AdminManagementViewSet, basename='admin-panel')
+
 
 urlpatterns = [
     # API viewset query routers (properties, rooms, chats)

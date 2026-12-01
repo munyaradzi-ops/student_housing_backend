@@ -3,15 +3,84 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Property, Room, ChatRoom, Message
+
+# Top of marketplace/views.py
+from .models import Property, Room, RoomImage, ChatRoom, Message, BookingRequest, Payment, User
 from .serializers import (
-    PropertySerializer, 
-    RoomSerializer, 
-    RegisterSerializer, 
+    PropertySerializer,
+    RoomSerializer,
+    RegisterSerializer,
     CustomTokenObtainPairSerializer,
     ChatRoomSerializer,
-    MessageSerializer
+    MessageSerializer,
+    BookingRequestSerializer,
+    PaymentSerializer,
+    AdminUserSerializer,
 )
+
+
+from .models import Payment, User
+from .serializers import PaymentSerializer, AdminUserSerializer
+
+class IsPlatformAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and (
+            request.user.is_superuser or getattr(request.user, 'role', None) == 'admin'
+        )
+
+class PaymentViewSet(viewsets.ModelViewSet):
+    queryset = Payment.objects.all()
+    serializer_class = PaymentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(student=self.request.user)
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or getattr(user, 'role', None) == 'admin':
+            return Payment.objects.all()
+        if getattr(user, 'role', None) == 'landlord':
+            return Payment.objects.filter(booking__property__landlord=user)
+        return Payment.objects.filter(student=user)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsPlatformAdmin])
+    def verify(self, request, pk=None):
+        payment = self.get_object()
+        payment.status = 'completed'
+        payment.save()
+        return Response({'status': 'payment verified'})
+
+    @action(detail=True, methods=['post'], permission_classes=[IsPlatformAdmin])
+    def reject(self, request, pk=None):
+        payment = self.get_object()
+        payment.status = 'rejected'
+        payment.save()
+        return Response({'status': 'payment rejected'})
+
+class AdminManagementViewSet(viewsets.ViewSet):
+    permission_classes = [IsPlatformAdmin]
+
+    @action(detail=False, methods=['get'])
+    def overview(self, request):
+        total_revenue = sum(p.amount for p in Payment.objects.filter(status='completed'))
+        return Response({
+            'total_users': User.objects.count(),
+            'total_properties': Property.objects.count(),
+            'total_bookings': BookingRequest.objects.count(),
+            'pending_payments': Payment.objects.filter(status='pending').count(),
+            'total_revenue': total_revenue,
+            'users': AdminUserSerializer(User.objects.all().order_by('-date_joined'), many=True).data,
+            'properties': PropertySerializer(Property.objects.all(), many=True).data,
+        })
+
+    @action(detail=True, methods=['post'])
+    def toggle_user_status(self, request, pk=None):
+        user = User.objects.get(pk=pk)
+        user.is_active = not user.is_active
+        user.save()
+        return Response({'status': 'updated', 'is_active': user.is_active})
+
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     """
